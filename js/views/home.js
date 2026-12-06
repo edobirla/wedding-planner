@@ -13,21 +13,41 @@ import { guestStats, budgetStats, giftStats, taskStats, deadlines, coupleNames, 
 import { editTask } from './tasks.js';
 import { editExpense } from './budget.js';
 
-function countdown(date) {
-  const n = daysUntil(date);
-  if (n === null) return '';
-  if (n < 0) return `<p class="muted" style="margin-top:20px">Sposati da ${-n} giorni.</p>`;
-  const d = parseDate(date);
-  const now = new Date();
-  let months = (d.getFullYear() - now.getFullYear()) * 12 + d.getMonth() - now.getMonth();
-  if (d.getDate() < now.getDate()) months--;
-  const weeks = Math.floor(n / 7);
-  return `<div class="countdown">
-    <div><b>${num(n)}</b><span>giorni</span></div>
-    <div><b>${num(weeks)}</b><span>settimane</span></div>
-    <div><b>${num(Math.max(0, months))}</b><span>mesi</span></div>
-  </div>`;
+// Mesi di calendario interi, poi giorni/ore/minuti/secondi del resto.
+function split(target, now = new Date()) {
+  let months = (target.getFullYear() - now.getFullYear()) * 12 + target.getMonth() - now.getMonth();
+  const plus = (k) => { const x = new Date(now); x.setMonth(x.getMonth() + k); return x; };
+  while (months > 0 && plus(months) > target) months--;
+  let r = Math.floor((target - plus(months)) / 1000);
+  const days = Math.floor(r / 86400); r %= 86400;
+  return { months, days, hours: Math.floor(r / 3600), minutes: Math.floor((r % 3600) / 60), seconds: r % 60 };
 }
+const UNITS = [['months', 'mesi', 'mese'], ['days', 'giorni', 'giorno'], ['hours', 'ore', 'ora'], ['minutes', 'minuti', 'minuto'], ['seconds', 'secondi', 'secondo']];
+
+function countdown(date, time) {
+  if (!date) return '';
+  const target = new Date(`${date}T${time || '00:00'}`);
+  const n = daysUntil(date);
+  if (target <= new Date()) return `<p class="muted" style="margin-top:20px">${n === 0 ? 'È oggi!' : `Sposati da ${-n} giorni.`}</p>`;
+  const p = split(target);
+  return `<div class="countdown" data-target="${target.getTime()}">
+    ${UNITS.map(([k, pl, sg]) => `<div><b data-u="${k}">${p[k]}</b><span data-l="${k}">${p[k] === 1 ? sg : pl}</span></div>`).join('')}
+  </div>
+  <p class="xs muted" style="margin:10px 0 0">${num(n)} giorni in tutto · ${num(Math.floor(n / 7))} settimane${time ? ` · alle ${esc(time)}, inizio cerimonia` : ' · <a href="#/impostazioni">imposta l\'ora della cerimonia</a>'}</p>`;
+}
+
+// Un solo timer: aggiorna il countdown sullo schermo, se c'è, senza ridisegnare la pagina.
+setInterval(() => {
+  const el = document.querySelector('.countdown[data-target]');
+  if (!el) return;
+  const target = new Date(+el.dataset.target);
+  if (target <= new Date()) { location.reload(); return; }
+  const p = split(target);
+  for (const [k, pl, sg] of UNITS) {
+    el.querySelector(`[data-u="${k}"]`).textContent = p[k];
+    el.querySelector(`[data-l="${k}"]`).textContent = p[k] === 1 ? sg : pl;
+  }
+}, 1000);
 
 export default {
   title: 'Panoramica', short: 'Home', icon: 'home',
@@ -59,7 +79,7 @@ export default {
         ${m.date ? `<span>${icon('calendar')} ${esc(new Date(m.date + 'T00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</span>` : '<span><a href="#/impostazioni">Imposta la data del matrimonio</a></span>'}
         ${m.venue ? `<span>${esc(m.venue)}${m.place ? ', ' + esc(m.place) : ''}</span>` : ''}
       </div>
-      ${countdown(m.date)}
+      ${countdown(m.date, m.time)}
       </div>
     </section>
 
