@@ -1,0 +1,6 @@
+# Dati personali (invitati, spese, fornitori): non vanno mai su GitHub
+private/
+*.backup.json
+matrimonio-backup-*.json
+
+.DS_Store

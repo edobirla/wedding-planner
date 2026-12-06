@@ -1,0 +1,116 @@
+import { initStore, getState, onChange } from './store.js';
+import { icon, esc } from './ui.js';
+import { coupleNames, guestStats, taskStats } from './model.js';
+import home from './views/home.js';
+import guests from './views/guests.js';
+import menu from './views/menu.js';
+import seating from './views/seating.js';
+import gifts from './views/gifts.js';
+import budget from './views/budget.js';
+import tasks from './views/tasks.js';
+import vendors from './views/vendors.js';
+import { listViews } from './views/lists.js';
+import settings from './views/settings.js';
+import more from './views/more.js';
+
+const views = { home, invitati: guests, menu, tavoli: seating, regali: gifts, budget, attivita: tasks, fornitori: vendors, ...listViews, impostazioni: settings, altro: more };
+
+const NAV = [
+  ['Matrimonio', ['home', 'invitati', 'menu', 'tavoli', 'regali']],
+  ['Organizzazione', ['budget', 'attivita', 'fornitori', 'programma']],
+  ['Liste', ['piatti', 'idee', 'valigia', 'promesse']],
+  ['', ['impostazioni']],
+];
+const TABS = ['home', 'invitati', 'budget', 'attivita', 'altro'];
+
+let current = 'home';
+let param = '';
+const main = document.getElementById('view');
+
+function route() {
+  const [, id = 'home', p = ''] = location.hash.split('/');
+  current = views[id] ? id : 'home';
+  param = decodeURIComponent(p);
+  render(true);
+}
+
+function counts(s) {
+  const g = guestStats(s);
+  const t = taskStats(s);
+  return { invitati: g.total, attivita: t.open || '' };
+}
+
+function renderNav() {
+  const s = getState();
+  const c = counts(s);
+  const link = (id, cls = '') => {
+    const v = views[id];
+    const active = id === current || (id === 'altro' && !TABS.includes(current)) ? 'active' : '';
+    return `<a href="#/${id}" class="${active} ${cls}" ${active ? 'aria-current="page"' : ''}>${icon(v.icon)}<span>${esc(v.short || v.title)}</span>${c[id] !== undefined && cls !== 'tab' ? `<span class="count">${c[id]}</span>` : ''}</a>`;
+  };
+  document.getElementById('side-nav').innerHTML = NAV.map(([label, ids]) =>
+    `${label ? `<div class="nav-label">${label}</div>` : '<div style="height:14px"></div>'}${ids.map((id) => link(id)).join('')}`).join('');
+  document.getElementById('tab-nav').innerHTML = TABS.map((id) => link(id, 'tab')).join('');
+  const names = coupleNames(s);
+  document.getElementById('brand-names').textContent = names;
+  document.getElementById('top-title').textContent = current === 'home' ? names : (views[current].title);
+  document.getElementById('top-settings').innerHTML = icon('settings');
+  document.getElementById('side-foot').innerHTML = s.updatedAt
+    ? `Salvato su questo dispositivo<br>${new Date(s.updatedAt).toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' })}`
+    : 'Dati salvati su questo dispositivo';
+  document.title = `${views[current].title} · ${names}`;
+}
+
+function render(navigated = false) {
+  const s = getState();
+  const view = views[current];
+  // Conserva il focus (es. mentre si scrive nella ricerca).
+  const a = document.activeElement;
+  const keep = a && a.id && main.contains(a) ? { id: a.id, start: a.selectionStart, end: a.selectionEnd } : null;
+  const y = scrollY;
+
+  // L'animazione d'ingresso solo quando si cambia sezione, non a ogni salvataggio.
+  main.classList.toggle('settled', !navigated);
+  main.innerHTML = view.render(s, param);
+  renderNav();
+  view.after?.(main, s);
+
+  if (keep) {
+    const el = document.getElementById(keep.id);
+    if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(keep.start, keep.end); } catch {} }
+  }
+  if (navigated) { scrollTo(0, 0); main.focus({ preventScroll: true }); } else scrollTo(0, y);
+}
+
+// ---------- Eventi (delegati) ----------
+const run = (name, el, e) => {
+  const fn = views[current].actions?.[name];
+  if (!fn) return;
+  const out = fn(el, getState(), e);
+  if (out !== false) render();
+};
+
+main.addEventListener('click', (e) => {
+  const seg = e.target.closest('[data-seg]');
+  if (seg) { views[current].seg?.(seg.dataset.seg, seg.dataset.val); render(); return; }
+  const el = e.target.closest('[data-action]');
+  if (el && main.contains(el)) { e.preventDefault(); run(el.dataset.action, el, e); }
+});
+main.addEventListener('input', (e) => {
+  const el = e.target.closest('[data-search]');
+  if (el) { views[current].search?.(el.dataset.search, el.value); render(); }
+});
+main.addEventListener('keydown', (e) => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=button][data-action]')) { e.preventDefault(); e.target.click(); }
+});
+main.addEventListener('change', (e) => {
+  const el = e.target.closest('[data-change]');
+  if (el) run(el.dataset.change, el, e);
+});
+
+addEventListener('scroll', () => document.querySelector('.topbar').classList.toggle('scrolled', scrollY > 4), { passive: true });
+addEventListener('hashchange', route);
+
+await initStore();
+onChange(() => render());
+route();
