@@ -1,6 +1,6 @@
 # Wedding Planner
 
-Web app per organizzare il matrimonio: invitati per famiglia (adulti/bambini, menù), donazioni, tavoli, budget e pagamenti, cose da fare, fornitori e liste varie. Funziona su telefono, iPad e Mac, senza build e senza dipendenze.
+Web app per organizzare il matrimonio: invitati per famiglia (adulti/bambini, menù), regali, tavoli, budget e pagamenti, cose da fare, fornitori e liste varie. Funziona su telefono, iPad e Mac, senza build e senza dipendenze.
 
 ## Avvio in locale
 
@@ -12,29 +12,20 @@ python3 -m http.server 8080
 
 Poi apri http://localhost:8080.
 
-## Dati personali
+## Dati e privacy
 
 Il codice non contiene dati personali.
 
-- Al primo avvio l'app carica `private/seed.json`, se esiste. Altrimenti parte vuota.
-- Dopo il primo avvio i dati vivono nel `localStorage` del browser (chiave `wedding-planner-v1`).
-- La cartella `private/` e i backup (`matrimonio-backup-*.json`) sono in `.gitignore`: non finiscono mai su GitHub.
-- Per passare i dati da un dispositivo all'altro: Impostazioni → Scarica backup / Importa backup.
-- I PDF di preventivi e contratti stanno in IndexedDB sullo stesso dispositivo (database `wedding-files`) e **non** sono nel backup.
+- I dati sono condivisi su **Firebase** (progetto in `js/firebase.js`): accesso con Google, stato in un unico documento Firestore `weddings/main`, PDF in `files/` divisi in pezzi da ~900 KB (senza Firebase Storage, che richiede il piano a pagamento).
+- La config web di Firebase nel codice non è segreta. Chi può leggere e scrivere lo decidono le **regole di sicurezza**, che contengono le email degli sposi e quindi stanno in `private/firestore.rules` (fuori da git): vanno incollate in Console Firebase → Firestore → Regole.
+- Al primissimo accesso, se su Firestore non c'è ancora nulla, l'app carica i dati di quel dispositivo (`localStorage`) oppure `private/seed.json`.
+- La cartella `private/` e i backup (`matrimonio-backup-*.json`) sono in `.gitignore`.
+- Impostazioni → Scarica backup / Importa backup per una copia di sicurezza (i PDF non sono inclusi).
 
 ## Installarla su iPhone / iPad
 
 Apri l'app in Safari → Condividi → "Aggiungi alla schermata Home". Si apre a tutto schermo come un'app.
-
-## Condivisione con Firebase (prossimo passo)
-
-Tutto lo stato è un unico documento JSON. L'unico punto da cambiare è `localAdapter` in `js/store.js`, che espone:
-
-- `load()`: restituisce lo stato salvato;
-- `save(state)`: salva lo stato;
-- `subscribe(cb)`: chiama `cb(state)` quando i dati cambiano altrove.
-
-Con Firestore basta un adapter equivalente: un documento (es. `weddings/{id}`), `getDoc` per `load`, `setDoc` per `save` e `onSnapshot` per `subscribe`. Aggiungere Firebase Auth e regole che permettano l'accesso solo ai due account degli sposi. I PDF dei fornitori vanno spostati su Firebase Storage (`js/files.js`: `putFile` / `getFile` / `delFile`). La config web di Firebase non è segreta, ma le regole di sicurezza sì: vanno scritte prima di caricare dati.
+Il dominio da cui si apre l'app (es. `utente.github.io`) va aggiunto in Console Firebase → Authentication → Impostazioni → Domini autorizzati.
 
 ## Struttura
 
@@ -43,7 +34,8 @@ index.html            shell dell'app
 css/app.css           design system
 js/app.js             routing e navigazione
 js/store.js           stato, salvataggio (adapter) e migrazioni dei dati
-js/files.js           PDF dei fornitori (IndexedDB)
+js/firebase.js        accesso Google, Firestore, file a pezzi
+js/files.js           PDF dei fornitori (Firestore + cache IndexedDB)
 js/model.js           calcoli (totali invitati, menù, budget, scadenze)
 js/ui.js              icone, form, sheet, formattazione
 js/views/*.js         una vista per sezione

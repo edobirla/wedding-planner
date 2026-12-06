@@ -1,5 +1,6 @@
 import { icon, esc, formFields, readFields, toast } from '../ui.js';
 import { update, replaceState, fetchSeed, emptyState } from '../store.js';
+import { currentUser, logout } from '../firebase.js';
 
 const fields = [
   { k: 'bride', label: 'Sposa', half: true },
@@ -40,8 +41,9 @@ export default {
       <div>
         <section class="card reveal" style="--i:1">
           <div class="card-title"><h2>Condivisione</h2></div>
-          <p class="small" style="margin:0 0 10px">Per ora i dati sono salvati <b>solo su questo dispositivo</b>. Il prossimo passo è collegare Firebase: così tu e ${esc((s.meta.bride || 'la sposa').split(' ')[0])} vedrete e modificherete gli stessi dati in tempo reale, dal telefono, dall'iPad e dal Mac.</p>
-          <p class="small muted" style="margin:0">Nel frattempo puoi spostare i dati tra dispositivi con il backup qui sotto.</p>
+          <p class="small" style="margin:0 0 10px">I dati sono condivisi online: ogni modifica arriva subito sugli altri dispositivi, anche PDF e foto.</p>
+          <p class="small muted" style="margin:0 0 12px">Accesso come <b>${esc(currentUser()?.email || '')}</b></p>
+          <button class="btn" data-action="logout">Esci</button>
         </section>
         <section class="card reveal" style="--i:2">
           <div class="card-title"><h2>Backup</h2></div>
@@ -51,12 +53,13 @@ export default {
             <button class="btn" data-action="seed">${icon('upload')}Ricarica i dati del planner</button>
             <button class="btn danger" data-action="wipe">${icon('trash')}Cancella tutti i dati</button>
           </div>
-          <p class="xs muted" style="margin:12px 0 0">Il backup contiene dati personali: non caricarlo su GitHub. I PDF dei fornitori non sono nel backup: restano su questo dispositivo.</p>
+          <p class="xs muted" style="margin:12px 0 0">Il backup contiene dati personali: non caricarlo su GitHub. I PDF dei fornitori non sono nel backup: restano online.</p>
         </section>
       </div>
     </div>`;
   },
   actions: {
+    logout() { if (confirm('Uscire da questo account?')) logout(); return false; },
     saveMeta() {
       const form = document.getElementById('meta-form');
       const v = readFields(form, fields);
@@ -86,7 +89,7 @@ export default {
       return false;
     },
     wipe(el, s) {
-      if (!confirm('Cancellare tutti i dati da questo dispositivo? Scarica prima un backup se ti servono.')) return false;
+      if (!confirm('Cancellare tutti i dati per entrambi? Scarica prima un backup se ti servono.')) return false;
       replaceState(emptyState());
       toast('Dati cancellati');
       return false;

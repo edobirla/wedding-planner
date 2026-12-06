@@ -1,9 +1,9 @@
 // PDF di preventivi e contratti, allegati ai fornitori.
-// I file stanno in IndexedDB su questo dispositivo; nello stato c'è solo l'elenco
-// (vendor.docs = [{ id, name, kind, size, date }]).
-// ponytail: solo locale; con Firebase vanno spostati su Firebase Storage (vedi README).
+// I file stanno su Firestore a pezzi (js/firebase.js) e in IndexedDB come cache;
+// nello stato c'è solo l'elenco (vendor.docs = [{ id, name, kind, size, date }]).
 import { icon, esc, fmtDate, toast } from './ui.js';
 import { update, uid, getState } from './store.js';
+import { cloudPut, cloudGet, cloudDel, cloudHas } from './firebase.js';
 
 const db = new Promise((ok, ko) => {
   const r = indexedDB.open('wedding-files', 1);
@@ -16,20 +16,37 @@ const tx = async (mode, fn) => {
   const req = fn(t.objectStore('files'));
   return new Promise((ok, ko) => { t.oncomplete = () => ok(req?.result); t.onerror = () => ko(t.error); });
 };
-const putFile = (id, blob) => tx('readwrite', (s) => s.put(blob, id));
-const getFile = (id) => tx('readonly', (s) => s.get(id));
-const delFile = (id) => tx('readwrite', (s) => s.delete(id));
+const putLocal = (id, blob) => tx('readwrite', (s) => s.put(blob, id));
+const getLocal = (id) => tx('readonly', (s) => s.get(id));
+const delLocal = (id) => tx('readwrite', (s) => s.delete(id));
+
+const putFile = async (id, blob) => { await cloudPut(id, blob); await putLocal(id, blob).catch(() => {}); };
+async function getFile(id) {
+  let blob = await getLocal(id).catch(() => null);
+  if (!blob && (blob = await cloudGet(id))) putLocal(id, blob).catch(() => {});
+  return blob;
+}
+const delFile = (id) => Promise.all([cloudDel(id), delLocal(id)]);
+
+// PDF allegati prima di Firebase: se sono solo su questo dispositivo, li carica sul cloud.
+export async function uploadLocalFiles() {
+  for (const v of getState().vendors) for (const d of v.docs || []) {
+    const blob = await getLocal(d.id).catch(() => null);
+    if (blob && !(await cloudHas(d.id))) await cloudPut(d.id, blob);
+  }
+}
 
 export const KINDS = [['preventivo', 'Preventivo'], ['contratto', 'Contratto'], ['altro', 'Altro']];
 const KIND_LABEL = Object.fromEntries(KINDS);
 const kb = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 export async function openDoc(id) {
-  const blob = await getFile(id);
-  if (!blob) { toast('File non presente su questo dispositivo'); return; }
+  // Il popup va aperto subito (Safari blocca le finestre aperte dopo un'attesa).
+  const w = window.open('', '_blank');
+  const blob = await getFile(id).catch(() => null);
+  if (!blob) { w?.close(); toast('File non trovato'); return; }
   const url = URL.createObjectURL(blob);
-  const a = Object.assign(document.createElement('a'), { href: url, target: '_blank', rel: 'noopener' });
-  a.click();
+  if (w) w.location = url; else location.href = url;
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
@@ -73,7 +90,8 @@ export function wireDocs(root) {
     const kind = box.querySelector('[data-kind]').value;
     for (const f of e.target.files) {
       const id = uid('d');
-      try { await putFile(id, f); } catch { toast('Spazio esaurito sul dispositivo'); return; }
+      toast('Caricamento di ' + f.name + '…');
+      try { await putFile(id, f); } catch (err) { console.error(err); toast('Caricamento non riuscito'); return; }
       update((st) => {
         const v = st.vendors.find((x) => x.id === vendorId);
         (v.docs ||= []).push({ id, name: f.name.replace(/\.pdf$/i, ''), kind, size: f.size, date: new Date().toLocaleDateString('sv') }); // AAAA-MM-GG locale

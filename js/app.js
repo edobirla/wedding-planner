@@ -1,4 +1,5 @@
 import { initStore, getState, onChange } from './store.js';
+import { uploadLocalFiles } from './files.js';
 import { icon, esc } from './ui.js';
 import { coupleNames, guestStats, taskStats } from './model.js';
 import home from './views/home.js';
@@ -112,5 +113,6 @@ addEventListener('scroll', () => document.querySelector('.topbar').classList.tog
 addEventListener('hashchange', route);
 
 await initStore();
+uploadLocalFiles().catch(console.error);
 onChange(() => render());
 route();

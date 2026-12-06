@@ -496,3 +496,11 @@ select.chip {
 .reorder .icon-btn:first-child svg { transform: rotate(-90deg); }
 .reorder .icon-btn:last-child svg { transform: rotate(90deg); }
 @media print { .reorder { display: none; } }
+
+/* Schermata di accesso */
+.login { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 24px; background: var(--bg, #F6F3EE); }
+.login-card { max-width: 360px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.login-card img { border-radius: 18px; }
+.login-card h1 { font-family: var(--serif); font-weight: 400; font-size: 38px; letter-spacing: -0.02em; line-height: 1.1; margin: 6px 0 0; }
+.login-card p { margin: 0; }
+.login-err { color: var(--blush); background: var(--blush-bg); padding: 10px 14px; border-radius: 8px; font-size: 14px; }

@@ -1,7 +1,6 @@
-// Stato dell'app: un unico documento JSON.
-// Oggi è salvato sul dispositivo (localStorage). Per condividerlo con la sposa
-// basta sostituire `adapter` con uno che parla con Firebase (vedi README):
-// stessa interfaccia load / save / subscribe.
+// Stato dell'app: un unico documento JSON, condiviso su Firestore (js/firebase.js).
+// localAdapter resta come fonte per il primo caricamento sul cloud.
+import { cloudAdapter, signInAndLoad } from './firebase.js';
 
 const KEY = 'wedding-planner-v1';
 
@@ -80,11 +79,12 @@ function migrateV2(s) {
 }
 
 export async function initStore() {
-  let doc = await adapter.load();
+  adapter = cloudAdapter;
+  let doc = await signInAndLoad();
   if (!doc) {
-    // Primo avvio: prova a caricare i dati privati (cartella esclusa da git).
-    doc = await fetchSeed();
-    doc = doc || emptyState();
+    // Primo accesso in assoluto: porta sul cloud i dati di questo dispositivo,
+    // altrimenti quelli privati del planner (cartella esclusa da git).
+    doc = normalize((await localAdapter.load()) || (await fetchSeed()) || emptyState());
     await adapter.save(doc);
   }
   state = normalize(doc);
@@ -109,14 +109,19 @@ function emit() { listeners.forEach((fn) => fn(state)); }
 export function update(mutator) {
   mutator(state);
   state.updatedAt = new Date().toISOString();
-  adapter.save(state);
+  adapter.save(state).catch(saveFailed);
   emit();
 }
 
 export function replaceState(doc) {
   state = normalize(doc);
-  adapter.save(state);
+  adapter.save(state).catch(saveFailed);
   emit();
+}
+
+function saveFailed(e) {
+  console.error(e);
+  alert('Salvataggio non riuscito: ' + (e.code || e.message) + '. Ricarica la pagina e riprova.');
 }
 
 export const uid = (p = '') => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);

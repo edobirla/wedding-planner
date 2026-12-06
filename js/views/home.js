@@ -1,12 +1,12 @@
 import { icon, esc, money, num, pct, fmtDate, relDays, daysUntil, parseDate, toast } from '../ui.js';
 
-// Riduce la foto (max 1400 px, JPEG) così resta leggera nei dati salvati.
-async function shrink(file, max = 1400) {
+// Riduce la foto (max 1000 px, JPEG ~100-150 KB): sta nel documento Firestore, che ha un limite di 1 MiB.
+async function shrink(file, max = 1000) {
   const img = await createImageBitmap(file);
   const k = Math.min(1, max / Math.max(img.width, img.height));
   const c = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-  return c.toDataURL('image/jpeg', 0.82);
+  return c.toDataURL('image/jpeg', 0.78);
 }
 import { update } from '../store.js';
 import { guestStats, budgetStats, giftStats, taskStats, deadlines, coupleNames, MENUS, MENU_LABEL, MENU_COLOR } from '../model.js';
