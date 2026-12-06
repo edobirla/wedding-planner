@@ -2,7 +2,17 @@ import { icon, esc, num, norm, initials, openSheet, formFields, readFields, toas
 import { update, uid, getState } from '../store.js';
 import { guestStats, groupsOf, groupTone, membersOf, MENUS, MENU_SHORT, hasAllergy, RSVP, RSVP_LABEL, RSVP_TAG } from '../model.js';
 
-const ui = { q: '', status: 'invitati', group: '', rsvp: '' };
+const ui = { q: '', status: 'invitati', group: '', show: '' };
+// Filtri rapidi per famiglia: stato dell'invito e risposta.
+const SHOW = [
+  ['', 'Tutti', () => true],
+  ['dare', 'Invito da dare', (f) => !f.inviteSent],
+  ['dato', 'Invito dato', (f) => !!f.inviteSent],
+  ['si', 'Confermati', (f) => f.rsvp === 'si'],
+  ['attesa', 'In attesa', (f) => f.rsvp === 'attesa'],
+  ['no', 'Non vengono', (f) => f.rsvp === 'no'],
+];
+const SHOW_FN = Object.fromEntries(SHOW.map(([k, , fn]) => [k, fn]));
 
 const memberEditor = (g = {}) => {
   const k = g.id || uid('new');
@@ -122,13 +132,14 @@ export default {
     const fams = s.families.filter((f) => {
       if (f.status !== ui.status) return false;
       if (ui.group && f.group !== ui.group) return false;
-      if (ui.rsvp && f.rsvp !== ui.rsvp) return false;
+      if (!SHOW_FN[ui.show](f)) return false;
       if (!q) return true;
       return norm(f.name).includes(q) || membersOf(s, f.id).some((g) => norm(g.name).includes(q));
     });
     const groups = [...new Set(fams.map((f) => f.group || 'Senza gruppo'))];
     const nRes = s.families.filter((f) => f.status === 'riserva').length;
     const nInv = s.families.length - nRes;
+    const inList = s.families.filter((f) => f.status === ui.status && (!ui.group || f.group === ui.group));
 
     return `
     <div class="page-head">
@@ -147,14 +158,14 @@ export default {
       <label class="search">${icon('search')}<input id="q-guests" type="search" placeholder="Cerca persona o famiglia" value="${esc(ui.q)}" data-search="q" aria-label="Cerca"></label>
       ${segmented('status', [['invitati', 'Invitati', nInv], ['riserva', 'Riserva', nRes]], ui.status)}
       <select class="chip" data-change="group" aria-label="Gruppo"><option value="">Tutti i gruppi</option>${groupsOf(s).map((g) => `<option ${g === ui.group ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
-      <select class="chip" data-change="rsvp" aria-label="Risposta"><option value="">Tutte le risposte</option>${RSVP.map(([v, l]) => `<option value="${v}" ${v === ui.rsvp ? 'selected' : ''}>${l}</option>`).join('')}</select>
     </div>
+    <div class="toolbar">${segmented('show', SHOW.map(([k, l, fn]) => [k, l, inList.filter(fn).length]), ui.show)}</div>
     ${fams.length ? groups.map((gname) => {
       const list = fams.filter((f) => (f.group || 'Senza gruppo') === gname);
       const people = list.reduce((a, f) => a + membersOf(s, f.id).length, 0);
       return `<section class="list reveal"><div class="list-head"><h3>${esc(gname)}</h3><span class="muted small">${people} persone · ${list.length} famiglie</span></div>
         ${list.map((f) => familyRow(s, f)).join('')}</section>`;
-    }).join('') : `<div class="list">${emptyBox(ui.q ? 'Nessun risultato' : 'Nessuna famiglia', ui.q ? 'Prova con un altro nome.' : 'Aggiungi la prima famiglia con il pulsante +.')}</div>`}
+    }).join('') : `<div class="list">${emptyBox(ui.q || ui.show ? 'Nessun risultato' : 'Nessuna famiglia', ui.q ? 'Prova con un altro nome.' : ui.show ? 'Nessuna famiglia in questo filtro.' : 'Aggiungi la prima famiglia con il pulsante +.')}</div>`}
     <button class="fab" data-action="add" aria-label="Nuova famiglia">${icon('plus')}</button>`;
   },
   seg(name, val) { ui[name] = val; },
@@ -163,6 +174,5 @@ export default {
     add() { editFamily(null); return false; },
     edit(el) { editFamily(el.dataset.id); return false; },
     group(el) { ui.group = el.value; },
-    rsvp(el) { ui.rsvp = el.value; },
   },
 };
