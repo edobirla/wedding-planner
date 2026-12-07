@@ -4,3 +4,7 @@ private/
 matrimonio-backup-*.json
 
 .DS_Store
+
+# Note di sessione (contengono dettagli privati)
+HANDOFF.md
+handoff-history/
