@@ -30,6 +30,8 @@ export function emptyState() {
     meta: { bride: '', groom: '', date: '', time: '', venue: '', place: '', vibe: '', anniversary: '', currency: '€', budgetCap: 0, giftRegistry: '', palette: ['#e5dfd5', '#e0c7bf', '#c7cdbf', '#b0b5a2'] },
     families: [], guests: [], categories: [], expenses: [], payments: [],
     vendors: [], tasks: [], tables: [], lists: {},
+    // Playlist per il DJ: songs = [{ id, file, title, src, dur, start, end }] (secondi; file = id su Firestore)
+    music: { playlists: ['Cerimonia', 'Aperitivo', 'Cena', 'Taglio della torta', 'Festa'].map((name, i) => ({ id: 'pl' + i, name, songs: [] })) },
   };
 }
 
@@ -40,6 +42,7 @@ function normalize(doc) {
   for (const k of ['families', 'guests', 'categories', 'expenses', 'payments', 'vendors', 'tasks', 'tables']) {
     if (!Array.isArray(out[k])) out[k] = [];
   }
+  if (!Array.isArray(out.music?.playlists)) out.music = base.music;
   if ((doc.version || 1) < 2) migrateV2(out);
   return out;
 }
@@ -103,6 +106,8 @@ export async function fetchSeed() {
 export const getState = () => state;
 
 export function onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+// Ridisegna senza modificare i dati (es. stato del lettore musicale).
+export const refresh = () => emit();
 function emit() { listeners.forEach((fn) => fn(state)); }
 
 // Unico punto di scrittura: modifica lo stato, salva, ridisegna.

@@ -487,6 +487,9 @@ select.chip {
   .lh-table b { font-weight: 600; }
   .lh-table .note { display: block; font-size: 8.5pt; color: #787470; margin-top: .8mm; }
   .lh-table .nowrap { white-space: nowrap; }
+  .lh-prog tbody tr:first-child td { padding-top: 2.6mm; }
+  .lh-prog td:first-child { width: 14mm; }
+  .lh-you { display: block; color: #6B7A5E; }
   .lh-foot { margin-top: 10mm; padding-top: 3mm; border-top: .4pt solid #E3DDD3; text-align: center; font-size: 8pt; letter-spacing: .2em; text-transform: uppercase; color: #9A958D; }
 }
 
@@ -506,3 +509,18 @@ select.chip {
 .login-card h1 { font-family: var(--serif); font-weight: 400; font-size: 38px; letter-spacing: -0.02em; line-height: 1.1; margin: 6px 0 0; }
 .login-card p { margin: 0; }
 .login-err { color: var(--blush); background: var(--blush-bg); padding: 10px 14px; border-radius: 8px; font-size: 14px; }
+
+/* Riquadri cliccabili (Invitati) */
+button.kpi { font: inherit; color: inherit; text-align: left; cursor: pointer; transition: border-color .12s, background .12s; }
+button.kpi:hover { border-color: var(--sage); background: var(--surface-2); }
+
+/* Riga "aggiungi" in fondo a una lista (Da portare) */
+.row.quick { cursor: text; color: var(--faint); }
+.row.quick input { flex: 1; border: 0; background: none; font: inherit; color: var(--ink); padding: 0; outline: none; min-width: 0; }
+.row.quick:focus-within { background: var(--surface-2); }
+
+/* Musica */
+.play-btn { width: 36px; height: 36px; border-radius: 50%; border: 1.6px solid var(--line-strong); background: var(--surface);
+  display: grid; place-items: center; flex: none; padding: 0; cursor: pointer; color: var(--ink); }
+.play-btn.on { background: var(--sage); border-color: var(--sage); color: #fff; }
+.play-btn svg.i { width: 15px; height: 15px; }

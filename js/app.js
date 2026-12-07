@@ -13,13 +13,14 @@ import vendors from './views/vendors.js';
 import { listViews } from './views/lists.js';
 import settings from './views/settings.js';
 import more from './views/more.js';
+import music from './views/music.js';
 
-const views = { home, invitati: guests, menu, tavoli: seating, regali: gifts, budget, attivita: tasks, fornitori: vendors, ...listViews, impostazioni: settings, altro: more };
+const views = { home, invitati: guests, menu, tavoli: seating, regali: gifts, budget, attivita: tasks, fornitori: vendors, musica: music, ...listViews, impostazioni: settings, altro: more };
 
 const NAV = [
   ['Matrimonio', ['home', 'invitati', 'menu', 'tavoli', 'regali']],
-  ['Organizzazione', ['budget', 'attivita', 'fornitori', 'programma']],
-  ['Liste', ['piatti', 'idee', 'valigia', 'promesse']],
+  ['Organizzazione', ['budget', 'attivita', 'fornitori', 'programma', 'musica']],
+  ['Liste', ['portare', 'piatti', 'idee', 'valigia', 'promesse']],
   ['', ['impostazioni']],
 ];
 const TABS = ['home', 'invitati', 'budget', 'attivita', 'altro'];

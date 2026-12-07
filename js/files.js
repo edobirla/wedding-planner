@@ -20,13 +20,13 @@ const putLocal = (id, blob) => tx('readwrite', (s) => s.put(blob, id));
 const getLocal = (id) => tx('readonly', (s) => s.get(id));
 const delLocal = (id) => tx('readwrite', (s) => s.delete(id));
 
-const putFile = async (id, blob) => { await cloudPut(id, blob); await putLocal(id, blob).catch(() => {}); };
-async function getFile(id) {
+export const putFile = async (id, blob) => { await cloudPut(id, blob); await putLocal(id, blob).catch(() => {}); };
+export async function getFile(id) {
   let blob = await getLocal(id).catch(() => null);
   if (!blob && (blob = await cloudGet(id))) putLocal(id, blob).catch(() => {});
   return blob;
 }
-const delFile = (id) => Promise.all([cloudDel(id), delLocal(id)]);
+export const delFile = (id) => Promise.all([cloudDel(id), delLocal(id)]);
 
 // PDF allegati prima di Firebase: se sono solo su questo dispositivo, li carica sul cloud.
 export async function uploadLocalFiles() {

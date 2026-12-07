@@ -12,6 +12,17 @@ python3 -m http.server 8080
 
 Poi apri http://localhost:8080.
 
+### Musica (YouTube → mp3, export per il DJ)
+
+Scaricare da YouTube ed esportare la cartella per il DJ funziona solo sul Mac, con il server di `tools/server.py` al posto di `http.server`:
+
+```bash
+pip3 install yt-dlp imageio-ffmpeg   # una volta sola
+python3 tools/server.py
+```
+
+Le canzoni vanno su Firestore come i PDF, quindi si ascoltano e si tagliano da qualsiasi dispositivo. L'export crea sul Desktop `Musica …/01 Cerimonia/01 Titolo.mp3`, con i tagli applicati.
+
 ## Dati e privacy
 
 Il codice non contiene dati personali.
@@ -35,7 +46,8 @@ css/app.css           design system
 js/app.js             routing e navigazione
 js/store.js           stato, salvataggio (adapter) e migrazioni dei dati
 js/firebase.js        accesso Google, Firestore, file a pezzi
-js/files.js           PDF dei fornitori (Firestore + cache IndexedDB)
+js/files.js           PDF e canzoni (Firestore + cache IndexedDB)
+tools/server.py       server locale per il Mac: YouTube → mp3 ed export per il DJ
 js/model.js           calcoli (totali invitati, menù, budget, scadenze)
 js/ui.js              icone, form, sheet, formattazione
 js/views/*.js         una vista per sezione

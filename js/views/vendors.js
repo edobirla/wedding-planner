@@ -24,6 +24,7 @@ export function editVendor(id) {
     { k: 'link', label: 'Sito (link)', type: 'url' },
     { k: 'cost', label: 'Costo / preventivo', placeholder: 'Es. 3.810 € oppure 126,50 €/pers.' },
     { k: 'notes', label: 'Note, cosa include, impressioni', type: 'textarea' },
+    { k: 'dayNotes', label: 'Indicazioni per il giorno del matrimonio', type: 'textarea', hint: 'Compaiono in alto nel suo programma (Programma → Stampa).' },
   ];
   openSheet({
     title: v ? v.name : 'Nuovo fornitore',
@@ -88,19 +89,8 @@ function printSheet() {
 }
 
 function printLetter(s, opt, list) {
-  const m = s.meta;
-  const date = m.date ? new Date(m.date + 'T00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-  const place = [m.venue, m.place].filter(Boolean).join(', ');
-  const ini = coupleNames(s).split(' & ').map((n) => n.charAt(0));
   const groups = [...new Set(list.map((v) => v.category || 'Altro'))];
-  const html = `
-    <header class="lh">
-      <div class="lh-mono">${esc(ini[0] || '')}<em>&amp;</em>${esc(ini[1] || '')}</div>
-      <div class="lh-names">${esc(coupleNames(s))}</div>
-      <div class="lh-rule"><span></span></div>
-      <div class="lh-meta">${[date, place].filter(Boolean).map(esc).join('<i>·</i>')}</div>
-    </header>
-    <h1 class="lh-title">${esc(opt.title || 'Contatti dei fornitori')}</h1>
+  printLetterhead(s, opt.title || 'Contatti dei fornitori', `
     ${opt.intro ? `<p class="lh-intro">${esc(opt.intro)}</p>` : ''}
     <table class="lh-table">
       <thead><tr><th>Servizio</th><th>Fornitore</th><th>Referente</th><th>Telefono</th>${opt.showEmail ? '<th>Email</th>' : ''}</tr></thead>
@@ -111,14 +101,31 @@ function printLetter(s, opt, list) {
         <td class="nowrap">${esc(v.phone || '—')}</td>
         ${opt.showEmail ? `<td>${esc(v.email || '—')}</td>` : ''}
       </tr>`).join('')}</tbody>`).join('')}
-    </table>
+    </table>`);
+}
+
+// Pagina su carta intestata (monogramma, nomi, data e luogo) e stampa / salva PDF.
+export function printLetterhead(s, title, inner) {
+  const m = s.meta;
+  const date = m.date ? new Date(m.date + 'T00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const place = [m.venue, m.place].filter(Boolean).join(', ');
+  const ini = coupleNames(s).split(' & ').map((n) => n.charAt(0));
+  const html = `
+    <header class="lh">
+      <div class="lh-mono">${esc(ini[0] || '')}<em>&amp;</em>${esc(ini[1] || '')}</div>
+      <div class="lh-names">${esc(coupleNames(s))}</div>
+      <div class="lh-rule"><span></span></div>
+      <div class="lh-meta">${[date, place].filter(Boolean).map(esc).join('<i>·</i>')}</div>
+    </header>
+    <h1 class="lh-title">${esc(title)}</h1>
+    ${inner}
     <footer class="lh-foot">${esc(coupleNames(s))}${date ? ` · ${esc(date)}` : ''}</footer>`;
   let root = document.getElementById('print-root');
   if (!root) { root = document.createElement('div'); root.id = 'print-root'; document.body.append(root); }
   root.innerHTML = html;
-  const title = document.title;
-  document.title = `${opt.title || 'Fornitori'} - ${coupleNames(s)}`; // nome del PDF salvato
-  setTimeout(() => { print(); document.title = title; }, 250);
+  const old = document.title;
+  document.title = `${title} - ${coupleNames(s)}`; // nome del PDF salvato
+  setTimeout(() => { print(); document.title = old; }, 250);
 }
 
 const tel = (p) => p.replace(/[^\d+]/g, '');

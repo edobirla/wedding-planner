@@ -14,6 +14,50 @@ const SHOW = [
 ];
 const SHOW_FN = Object.fromEntries(SHOW.map(([k, , fn]) => [k, fn]));
 
+// Riquadri in alto: toccandoli si vede chi c'è dentro. [chiave, etichetta, numero, chi (persone o famiglie)]
+const KPI = [
+  ['total', 'persone', (st) => st.total],
+  ['adults', 'adulti', (st) => st.adults],
+  ['children', 'bambini', (st) => st.children],
+  ['confirmed', 'confermati', (st) => st.confirmed],
+  ['pending', 'in attesa', (st) => st.pending],
+  ['toSend', 'inviti da spedire', (st) => st.invitesToSend],
+];
+// Stessi criteri di guestStats (model.js).
+const KPI_WHO = {
+  total: (g, f) => f.rsvp !== 'no',
+  adults: (g, f) => f.rsvp !== 'no' && g.type !== 'bambino',
+  children: (g, f) => f.rsvp !== 'no' && g.type === 'bambino',
+  confirmed: (g, f) => f.rsvp === 'si',
+  pending: (g, f) => f.rsvp === 'attesa',
+};
+
+function showKpi(s, k) {
+  const fams = s.families.filter((f) => f.status === 'invitati');
+  let title, rows;
+  if (k === 'toSend') {
+    const list = fams.filter((f) => !f.inviteSent && f.rsvp !== 'no');
+    title = `Inviti da spedire (${list.length})`;
+    rows = list.map((f) => [f.id, f.name, `${membersOf(s, f.id).length} persone${f.group ? ' · ' + f.group : ''}`]);
+  } else {
+    const [, label] = KPI.find(([x]) => x === k);
+    rows = fams.flatMap((f) => membersOf(s, f.id).filter((g) => KPI_WHO[k](g, f)).map((g) => [f.id, g.name,
+      [f.name, g.type === 'bambino' && g.age ? `${String(g.age).replace('.', ',')} anni` : ''].filter(Boolean).join(' · ')]));
+    title = `${label[0].toUpperCase() + label.slice(1)} (${rows.length})`;
+  }
+  rows.sort((a, b) => a[1].localeCompare(b[1], 'it'));
+  openSheet({
+    title, footer: false,
+    body: rows.length ? `<div class="list" style="margin:0">${rows.map(([fid, name, sub]) => `<div class="row" role="button" tabindex="0" data-fam="${fid}">
+      <span class="main"><span class="title" style="display:block">${esc(name)}</span><span class="sub">${esc(sub)}</span></span>${icon('chevron')}</div>`).join('')}</div>`
+      : emptyBox('Nessuno', 'Non c\'è nessuno in questo elenco.'),
+    onOpen(d) {
+      // Tocca una persona per aprire la sua famiglia.
+      d.querySelector('.sheet-body').onclick = (e) => { const r = e.target.closest('[data-fam]'); if (r) editFamily(r.dataset.fam); };
+    },
+  });
+}
+
 const memberEditor = (g = {}) => {
   const k = g.id || uid('new');
   const type = g.type || 'adulto';
@@ -137,8 +181,10 @@ export default {
       return norm(f.name).includes(q) || membersOf(s, f.id).some((g) => norm(g.name).includes(q));
     });
     const groups = [...new Set(fams.map((f) => f.group || 'Senza gruppo'))];
-    const nRes = s.families.filter((f) => f.status === 'riserva').length;
-    const nInv = s.families.length - nRes;
+    // I numeri accanto ai filtri contano le persone, non le famiglie.
+    const people = (list) => list.reduce((a, f) => a + membersOf(s, f.id).length, 0);
+    const nRes = people(s.families.filter((f) => f.status === 'riserva'));
+    const nInv = people(s.families.filter((f) => f.status === 'invitati'));
     const inList = s.families.filter((f) => f.status === ui.status && (!ui.group || f.group === ui.group));
 
     return `
@@ -146,20 +192,13 @@ export default {
       <div><h1>Invitati</h1><p>${num(st.total)} persone · ${num(st.families)} famiglie</p></div>
       <div class="head-actions"><button class="btn primary desk-only" data-action="add">${icon('plus')}Nuova famiglia</button></div>
     </div>
-    <div class="kpis k6">
-      <div class="kpi"><b>${num(st.total)}</b><span>persone</span></div>
-      <div class="kpi"><b>${num(st.adults)}</b><span>adulti</span></div>
-      <div class="kpi"><b>${num(st.children)}</b><span>bambini</span></div>
-      <div class="kpi"><b>${num(st.confirmed)}</b><span>confermati</span></div>
-      <div class="kpi"><b>${num(st.pending)}</b><span>in attesa</span></div>
-      <div class="kpi"><b>${num(st.invitesToSend)}</b><span>inviti da spedire</span></div>
-    </div>
+    <div class="kpis k6">${KPI.map(([k, label, n]) => `<button type="button" class="kpi" data-action="kpi" data-k="${k}"><b>${num(n(st))}</b><span>${label}</span></button>`).join('')}</div>
     <div class="toolbar">
       <label class="search">${icon('search')}<input id="q-guests" type="search" placeholder="Cerca persona o famiglia" value="${esc(ui.q)}" data-search="q" aria-label="Cerca"></label>
       ${segmented('status', [['invitati', 'Invitati', nInv], ['riserva', 'Riserva', nRes]], ui.status)}
       <select class="chip" data-change="group" aria-label="Gruppo"><option value="">Tutti i gruppi</option>${groupsOf(s).map((g) => `<option ${g === ui.group ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
     </div>
-    <div class="toolbar">${segmented('show', SHOW.map(([k, l, fn]) => [k, l, inList.filter(fn).length]), ui.show)}</div>
+    <div class="toolbar">${segmented('show', SHOW.map(([k, l, fn]) => [k, l, people(inList.filter(fn))]), ui.show)}</div>
     ${fams.length ? groups.map((gname) => {
       const list = fams.filter((f) => (f.group || 'Senza gruppo') === gname);
       const people = list.reduce((a, f) => a + membersOf(s, f.id).length, 0);
@@ -174,5 +213,6 @@ export default {
     add() { editFamily(null); return false; },
     edit(el) { editFamily(el.dataset.id); return false; },
     group(el) { ui.group = el.value; },
+    kpi(el, s) { showKpi(s, el.dataset.k); return false; },
   },
 };

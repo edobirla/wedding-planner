@@ -36,6 +36,9 @@ const P = {
   flower: '<circle cx="12" cy="9" r="2.3"/><path d="M12 6.7c0-2.5 3.5-2.5 3.5 0 2.5-.4 2.9 3 .5 3.6 1.2 2.2-1.6 4.1-3.2 2.3M12 6.7c0-2.5-3.5-2.5-3.5 0-2.5-.4-2.9 3-.5 3.6-1.2 2.2 1.6 4.1 3.2 2.3M12 11.3V21M12 17c-2.5 0-4-1.3-4.5-3M12 18.5c2 0 3.5-1 4-2.5"/>',
   file: '<path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8zM14 3.5V8h4.5M9 13h6M9 16.5h4"/>',
   printer: '<path d="M7 9V4h10v5M7 17H5a1.5 1.5 0 0 1-1.5-1.5v-5A1.5 1.5 0 0 1 5 9h14a1.5 1.5 0 0 1 1.5 1.5v5A1.5 1.5 0 0 1 19 17h-2M7 14h10v6H7z"/>',
+  music: '<path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  play: '<path d="M8 5.5v13l10.5-6.5z"/>',
+  pause: '<path d="M8.5 5.5v13M15.5 5.5v13"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
 };
 
@@ -145,7 +148,7 @@ export function openSheet({ title, body, submitLabel = 'Salva', onSubmit, onDele
     if (confirm('Vuoi eliminarlo? Non si può annullare.')) { onDelete(); closeSheet(); }
   });
   d.onclick = (e) => { if (e.target === d) closeSheet(); };
-  d.showModal();
+  if (!d.open) d.showModal(); // può già essere aperto: un foglio che ne apre un altro
   onOpen?.(d, form);
   if (matchMedia('(min-width: 768px)').matches) d.querySelector('[autofocus]')?.focus();
   return form;
