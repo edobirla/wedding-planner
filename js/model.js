@@ -106,6 +106,16 @@ export function deadlines(s) {
   return items.sort((a, b) => a.date.localeCompare(b.date)).map((i) => ({ ...i, days: daysUntil(i.date) }));
 }
 
+// Spazio occupato su Firestore (piano gratuito: 1 GiB). Stima dai file elencati nello stato:
+// la console Firebase non è leggibile dall'app. ponytail: stima, non il dato reale (scarto di pochi %).
+export const STORAGE_LIMIT = 1024 ** 3;
+export function storageUsed(s) {
+  const pdf = s.vendors.reduce((a, v) => a + (v.docs || []).reduce((b, d) => b + (+d.size || 0), 0), 0);
+  // canzoni vecchie senza size: ~192 kbit/s
+  const songs = s.music.playlists.reduce((a, p) => a + p.songs.reduce((b, x) => b + (+x.size || (x.dur || 0) * 24000), 0), 0);
+  return pdf + songs + JSON.stringify(s).length;
+}
+
 export const coupleNames = (s) => {
   const first = (n) => (n || '').split(' ')[0];
   return s.meta.bride || s.meta.groom ? `${first(s.meta.bride)} & ${first(s.meta.groom)}` : 'Il nostro matrimonio';

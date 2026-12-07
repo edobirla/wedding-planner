@@ -69,7 +69,7 @@ async function addSong(plId, blob, title, src = '', dur = 0) {
     await putFile(id, blob);
     urls.set(id, URL.createObjectURL(blob));
     dur = dur || await audioDur(blob);
-    update((st) => st.music.playlists.find((p) => p.id === plId).songs.push({ id: uid('s'), file: id, title, src, dur, start: 0, end: 0 }));
+    update((st) => st.music.playlists.find((p) => p.id === plId).songs.push({ id: uid('s'), file: id, title, src, dur, size: blob.size, start: 0, end: 0 }));
     toast('Canzone aggiunta');
   } catch (e) { console.error(e); toast('Caricamento non riuscito'); }
   ui.busy = ''; rerender();

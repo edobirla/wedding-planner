@@ -524,3 +524,9 @@ button.kpi:hover { border-color: var(--sage); background: var(--surface-2); }
   display: grid; place-items: center; flex: none; padding: 0; cursor: pointer; color: var(--ink); }
 .play-btn.on { background: var(--sage); border-color: var(--sage); color: #fff; }
 .play-btn svg.i { width: 15px; height: 15px; }
+
+/* Avviso spazio Firebase quasi pieno */
+.alert { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 16px; padding: 12px 14px; border-radius: 10px;
+  background: var(--rose-bg); color: var(--rose); text-decoration: none; font-size: 14px; }
+.alert b { display: block; }
+.alert .i { width: 18px; height: 18px; flex: none; margin-top: 1px; }

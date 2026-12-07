@@ -1,6 +1,8 @@
 import { icon, esc, formFields, readFields, toast } from '../ui.js';
 import { update, replaceState, fetchSeed, emptyState } from '../store.js';
 import { currentUser, logout } from '../firebase.js';
+import { storageUsed, STORAGE_LIMIT } from '../model.js';
+import { pct } from '../ui.js';
 
 const fields = [
   { k: 'bride', label: 'Sposa', half: true },
@@ -42,6 +44,8 @@ export default {
         <section class="card reveal" style="--i:1">
           <div class="card-title"><h2>Condivisione</h2></div>
           <p class="small" style="margin:0 0 10px">I dati sono condivisi online: ogni modifica arriva subito sugli altri dispositivi, anche PDF e foto.</p>
+          <p class="small" style="margin:0 0 6px">Spazio usato (canzoni, PDF, dati): <b>${Math.round(storageUsed(s) / 1048576)} MB</b> di ${STORAGE_LIMIT / 1048576} MB gratuiti</p>
+          <div class="bar ${storageUsed(s) >= STORAGE_LIMIT * 0.8 ? 'over' : ''}" style="margin:0 0 12px"><span style="width:${pct(storageUsed(s), STORAGE_LIMIT)}%"></span></div>
           <p class="small muted" style="margin:0 0 12px">Accesso come <b>${esc(currentUser()?.email || '')}</b></p>
           <button class="btn" data-action="logout">Esci</button>
         </section>

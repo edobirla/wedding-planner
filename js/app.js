@@ -1,7 +1,7 @@
 import { initStore, getState, onChange } from './store.js';
 import { uploadLocalFiles } from './files.js';
 import { icon, esc } from './ui.js';
-import { coupleNames, guestStats, taskStats } from './model.js';
+import { coupleNames, guestStats, taskStats, storageUsed, STORAGE_LIMIT } from './model.js';
 import home from './views/home.js';
 import guests from './views/guests.js';
 import menu from './views/menu.js';
@@ -63,6 +63,14 @@ function renderNav() {
   document.title = `${views[current].title} · ${names}`;
 }
 
+// Avviso in cima a ogni pagina quando lo spazio gratuito di Firebase sta finendo.
+function storageAlert(s) {
+  const p = storageUsed(s) / STORAGE_LIMIT;
+  if (p < 0.8) return '';
+  return `<a class="alert" href="#/impostazioni">${icon('file')}<span><b>Spazio online quasi pieno: ${Math.round(p * 100)}%</b>
+    ${p >= 0.95 ? 'Non caricare altre canzoni o PDF finché non decidiamo come liberare spazio.' : 'Restano circa ' + Math.round((STORAGE_LIMIT - storageUsed(s)) / 1048576) + ' MB per canzoni e PDF.'}</span></a>`;
+}
+
 function render(navigated = false) {
   const s = getState();
   const view = views[current];
@@ -73,7 +81,7 @@ function render(navigated = false) {
 
   // L'animazione d'ingresso solo quando si cambia sezione, non a ogni salvataggio.
   main.classList.toggle('settled', !navigated);
-  main.innerHTML = view.render(s, param);
+  main.innerHTML = storageAlert(s) + view.render(s, param);
   renderNav();
   view.after?.(main, s);
 
