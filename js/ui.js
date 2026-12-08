@@ -147,7 +147,11 @@ export function openSheet({ title, body, submitLabel = 'Salva', onSubmit, onDele
   d.querySelector('[data-delete]')?.addEventListener('click', () => {
     if (confirm('Vuoi eliminarlo? Non si può annullare.')) { onDelete(); closeSheet(); }
   });
-  d.onclick = (e) => { if (e.target === d) closeSheet(); };
+  // Chiude toccando fuori solo se anche la pressione è iniziata fuori:
+  // selezionando del testo e rilasciando fuori dal riquadro non deve chiudersi.
+  let downOut = false;
+  d.onpointerdown = (e) => { downOut = e.target === d; };
+  d.onclick = (e) => { if (downOut && e.target === d) closeSheet(); downOut = false; };
   if (!d.open) d.showModal(); // può già essere aperto: un foglio che ne apre un altro
   onOpen?.(d, form);
   if (matchMedia('(min-width: 768px)').matches) d.querySelector('[autofocus]')?.focus();

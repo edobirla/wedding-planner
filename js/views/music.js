@@ -34,7 +34,15 @@ async function srcOf(file) {
   return urls.get(file);
 }
 
-player.ontimeupdate = () => { if (stopAt && player.currentTime >= stopAt) player.pause(); };
+player.ontimeupdate = () => {
+  if (stopAt && player.currentTime >= stopAt) player.pause();
+  // Aggiorna la barra senza ridisegnare la pagina (si può trascinare mentre suona).
+  const bar = document.querySelector('[data-seek]');
+  if (bar && document.activeElement !== bar) bar.value = player.currentTime;
+  const t = document.querySelector('[data-seek-t]');
+  if (bar && t) t.textContent = `${fmtDur(player.currentTime - bar.min)} / ${fmtDur(bar.max - bar.min)}`;
+};
+addEventListener('input', (e) => { if (e.target.matches('[data-seek]')) player.currentTime = +e.target.value; });
 player.onpause = () => { if (ui.playing) { ui.playing = ''; rerender(); } };
 
 async function play(song, from = song.start || 0, to = song.end || 0) {
@@ -230,6 +238,7 @@ export default {
         ${x.pending ? `<button class="play-btn" data-action="dl" data-id="${x.id}" ${helper && !ui.busy ? '' : 'disabled'} aria-label="Scarica ${esc(x.title)}">${icon('download')}</button>`
           : `<button class="play-btn ${ui.playing === x.id ? 'on' : ''}" data-action="play" data-id="${x.id}" aria-label="${ui.playing === x.id ? 'Pausa' : 'Ascolta'} ${esc(x.title)}">${icon(ui.playing === x.id ? 'pause' : 'play')}</button>`}
         <span class="main"><span class="title" style="display:block">${esc(x.title)}</span>
+          ${ui.playing === x.id ? `<span class="seek-row"><input type="range" class="seek" data-seek min="${x.start || 0}" max="${x.end || x.dur}" step="0.1" value="${player.currentTime}" aria-label="Posizione nella canzone"><span class="muted xs" data-seek-t>${fmtDur(player.currentTime - (x.start || 0))} / ${fmtDur(songLen(x))}</span></span>` : ''}
           <span class="sub">${x.pending ? 'Da scaricare dal Mac' : fmtDur(songLen(x))}${trimmed(x) ? ` · tagliata ${fmtDur(x.start)}–${fmtDur(x.end || x.dur)} (originale ${fmtDur(x.dur)})` : ''}</span></span>
         ${pl.songs.length > 1 ? `<span class="reorder">
           <button type="button" class="icon-btn" data-action="move" data-id="${x.id}" data-d="-1" ${i ? '' : 'disabled'} aria-label="Sposta su">${icon('chevron')}</button>
@@ -265,7 +274,7 @@ export default {
       if (ui.playing === el.dataset.id) { player.pause(); return false; }
       play(findSong(s, el.dataset.id).song); return false;
     },
-    edit(el, s, e) { if (!e.target.closest('.play-btn, .reorder')) editSong(el.dataset.id); return false; },
+    edit(el, s, e) { if (!e.target.closest('.play-btn, .reorder, .seek-row')) editSong(el.dataset.id); return false; },
     editPl(el) { editPlaylist(el.dataset.id); return false; },
     addPl() { editPlaylist(null); return false; },
     move(el) {

@@ -168,7 +168,7 @@ main { padding: 8px 16px calc(var(--tabbar) + var(--safe-b) + 28px); max-width: 
 .eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); font-weight: 600; }
 
 .bento { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.bento > .wide { grid-column: 1 / -1; }
+.bento > .wide, .bento > .span2, .bento > .span3 { grid-column: 1 / -1; } /* su telefono e tablet a tutta larghezza */
 @media (min-width: 1000px) {
   .bento { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .bento > .span2 { grid-column: span 2; }
@@ -530,3 +530,6 @@ button.kpi:hover { border-color: var(--sage); background: var(--surface-2); }
   background: var(--rose-bg); color: var(--rose); text-decoration: none; font-size: 14px; }
 .alert b { display: block; }
 .alert .i { width: 18px; height: 18px; flex: none; margin-top: 1px; }
+
+.seek-row { display: flex; align-items: center; gap: 10px; margin: 6px 0 2px; cursor: default; }
+.seek { flex: 1; min-width: 0; accent-color: var(--sage); margin: 0; }
