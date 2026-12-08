@@ -1,6 +1,7 @@
 import { initStore, getState, onChange } from './store.js';
 import { uploadLocalFiles } from './files.js';
-import { icon, esc } from './ui.js';
+import { icon, esc, openSheet } from './ui.js';
+import { VERSION, NOTES } from './version.js';
 import { coupleNames, guestStats, taskStats, storageUsed, STORAGE_LIMIT } from './model.js';
 import home from './views/home.js';
 import guests from './views/guests.js';
@@ -121,7 +122,33 @@ main.addEventListener('change', (e) => {
 addEventListener('scroll', () => document.querySelector('.topbar').classList.toggle('scrolled', scrollY > 4), { passive: true });
 addEventListener('hashchange', route);
 
+// ---------- Aggiornamenti ----------
+const showNotes = (notes, onSubmit, submitLabel) => openSheet({
+  title: 'Novità', submitLabel, onSubmit,
+  body: `<ul class="notes">${notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>`,
+});
+async function checkUpdate() {
+  if (document.querySelector('dialog[open]')) return; // non interrompere chi sta scrivendo
+  try {
+    const fresh = await import(`./version.js?${Date.now()}`);
+    if (fresh.VERSION === VERSION) return;
+    showNotes(fresh.NOTES, () => {
+      localStorage.setItem('seenVersion', fresh.VERSION); // le novità le ha appena lette
+      // ponytail: niente service worker; riscarico dal server i file già usati e ricarico la pagina.
+      const files = performance.getEntriesByType('resource').map((r) => r.name).filter((u) => u.startsWith(location.origin));
+      Promise.all(files.map((u) => fetch(u, { cache: 'reload' }).catch(() => {}))).then(() => location.reload());
+      return false;
+    }, 'Aggiorna');
+  } catch {} // offline: riprova più tardi
+}
+addEventListener('visibilitychange', () => document.visibilityState === 'visible' && checkUpdate());
+setInterval(checkUpdate, 30 * 60e3);
+
 await initStore();
 uploadLocalFiles().catch(console.error);
 onChange(() => render());
 route();
+// Già aggiornata (es. app riaperta): mostra le novità una volta sola.
+if (+(localStorage.getItem('seenVersion') || 1) < VERSION) showNotes(NOTES, () => {}, 'Ok');
+localStorage.setItem('seenVersion', VERSION);
+checkUpdate();

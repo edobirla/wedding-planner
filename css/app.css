@@ -533,3 +533,5 @@ button.kpi:hover { border-color: var(--sage); background: var(--surface-2); }
 
 .seek-row { display: flex; align-items: center; gap: 10px; margin: 6px 0 2px; cursor: default; }
 .seek { flex: 1; min-width: 0; accent-color: var(--sage); margin: 0; }
+.notes { margin: 0; padding-left: 20px; line-height: 1.5; }
+.notes li + li { margin-top: 8px; }
