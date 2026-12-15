@@ -1,8 +1,6 @@
 // Ad ogni aggiornamento pubblicato: aumenta VERSION e scrivi le novità (le vede chi usa l'app).
-export const VERSION = 2;
+export const VERSION = 3;
 export const NOTES = [
-  'Barra di avanzamento sulla canzone che sta suonando: trascinala per spostarti.',
-  'Home del telefono più leggibile: i riquadri occupano tutta la larghezza.',
-  'I riquadri aperti non si chiudono più quando selezioni del testo.',
-  'Avviso con le novità quando esce un aggiornamento.',
+  "L'app si apre molto più in fretta, anche dal telefono.",
+  'In "Da portare" c\'è anche una lista generale, oltre a quelle di sposa e sposo.',
 ];

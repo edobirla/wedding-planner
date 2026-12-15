@@ -1,6 +1,5 @@
 import { icon, esc, formFields, readFields, toast } from '../ui.js';
-import { update, replaceState, fetchSeed, emptyState } from '../store.js';
-import { currentUser, logout } from '../firebase.js';
+import { update, replaceState, fetchSeed, emptyState, cloud } from '../store.js';
 import { storageUsed, STORAGE_LIMIT } from '../model.js';
 import { pct } from '../ui.js';
 
@@ -46,7 +45,7 @@ export default {
           <p class="small" style="margin:0 0 10px">I dati sono condivisi online: ogni modifica arriva subito sugli altri dispositivi, anche PDF e foto.</p>
           <p class="small" style="margin:0 0 6px">Spazio usato (canzoni, PDF, dati): <b>${Math.round(storageUsed(s) / 1048576)} MB</b> di ${STORAGE_LIMIT / 1048576} MB gratuiti</p>
           <div class="bar ${storageUsed(s) >= STORAGE_LIMIT * 0.8 ? 'over' : ''}" style="margin:0 0 12px"><span style="width:${pct(storageUsed(s), STORAGE_LIMIT)}%"></span></div>
-          <p class="small muted" style="margin:0 0 12px">Accesso come <b>${esc(currentUser()?.email || '')}</b></p>
+          <p class="small muted" style="margin:0 0 12px">Accesso come <b>${esc(cloud?.currentUser()?.email || '…')}</b></p>
           <button class="btn" data-action="logout">Esci</button>
         </section>
         <section class="card reveal" style="--i:2">
@@ -63,7 +62,7 @@ export default {
     </div>`;
   },
   actions: {
-    logout() { if (confirm('Uscire da questo account?')) logout(); return false; },
+    logout() { if (confirm('Uscire da questo account?')) cloud?.logout(); return false; },
     saveMeta() {
       const form = document.getElementById('meta-form');
       const v = readFields(form, fields);

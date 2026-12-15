@@ -130,7 +130,7 @@ function printProgram() {
     },
   });
 }
-const WHO = (s) => [['Sposa', `Sposa${s.meta.bride ? ' · ' + s.meta.bride.split(' ')[0] : ''}`], ['Sposo', `Sposo${s.meta.groom ? ' · ' + s.meta.groom.split(' ')[0] : ''}`]];
+const WHO = (s) => [['Sposa', `Sposa${s.meta.bride ? ' · ' + s.meta.bride.split(' ')[0] : ''}`], ['Sposo', `Sposo${s.meta.groom ? ' · ' + s.meta.groom.split(' ')[0] : ''}`], ['Generale', 'Generale · per tutti']];
 const COURSES = ['Aperitivo', 'Antipasto', 'Primo', 'Secondo', 'Contorno', 'Dolce', 'Bevande'];
 
 export const listViews = {
@@ -155,14 +155,14 @@ export const listViews = {
   }),
   portare: makeListView({
     key: 'portare', title: 'Da portare', icon: 'tasks', addLabel: 'Nuova cosa',
-    intro: 'Cosa deve avere con sé ognuno il giorno del matrimonio. Spunta mentre prepari la borsa.',
+    intro: 'Cosa portare il giorno del matrimonio: sposa, sposo e cose in comune. Spunta mentre prepari la borsa.',
     fields: (s) => [
       { k: 'item', label: 'Cosa', autofocus: true, placeholder: 'Es. Fedi' },
       { k: 'who', label: 'Per', type: 'select', half: true, options: WHO(s) },
       { k: 'notes', label: 'Note', half: true },
       { k: 'packed', label: 'Preso', type: 'checkbox' },
     ],
-    primary: 'item', sub: ['notes'], groupBy: 'who', groups: () => ['Sposa', 'Sposo'], groupLabel: (g, s) => Object.fromEntries(WHO(s))[g],
+    primary: 'item', sub: ['notes'], groupBy: 'who', groups: () => ['Sposa', 'Sposo', 'Generale'], groupLabel: (g, s) => Object.fromEntries(WHO(s))[g],
     quick: true, check: 'packed', checkLabel: 'presi', checkShort: 'Presi', todoLabel: 'Da prendere', countLabel: 'cose',
   }),
   piatti: makeListView({

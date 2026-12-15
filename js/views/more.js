@@ -8,7 +8,7 @@ const ITEMS = [
   ['budget', 'wallet', 'Budget', 'Spese, acquisti e abiti'],
   ['programma', 'clock', 'Programma', 'Scaletta e indicazioni ai fornitori'],
   ['musica', 'music', 'Musica', 'Playlist per il DJ'],
-  ['portare', 'tasks', 'Da portare', 'Checklist sposa e sposo'],
+  ['portare', 'tasks', 'Da portare', 'Sposa, sposo e generale'],
   ['piatti', 'utensils', 'Proposte di piatti', 'Opzioni del menù'],
   ['idee', 'bulb', 'Idee e decorazioni', 'Brainstorming e allestimenti'],
   ['valigia', 'suitcase', 'Valigia', 'Cosa portare'],

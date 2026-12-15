@@ -3,7 +3,10 @@
 // nello stato c'è solo l'elenco (vendor.docs = [{ id, name, kind, size, date }]).
 import { icon, esc, fmtDate, toast } from './ui.js';
 import { update, uid, getState } from './store.js';
-import { cloudPut, cloudGet, cloudDel, cloudHas } from './firebase.js';
+
+// Caricato solo quando serve: Firebase pesa e non deve rallentare l'apertura.
+const fb = (name) => async (...a) => (await import('./firebase.js'))[name](...a);
+const [cloudPut, cloudGet, cloudDel, cloudHas] = ['cloudPut', 'cloudGet', 'cloudDel', 'cloudHas'].map(fb);
 
 const db = new Promise((ok, ko) => {
   const r = indexedDB.open('wedding-files', 1);

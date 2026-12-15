@@ -144,8 +144,7 @@ async function checkUpdate() {
 addEventListener('visibilitychange', () => document.visibilityState === 'visible' && checkUpdate());
 setInterval(checkUpdate, 30 * 60e3);
 
-await initStore();
-uploadLocalFiles().catch(console.error);
+await initStore(() => { uploadLocalFiles().catch(console.error); });
 onChange(() => render());
 route();
 // Già aggiornata (es. app riaperta): mostra le novità una volta sola.

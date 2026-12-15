@@ -8,6 +8,8 @@ import {
   doc, getDoc, setDoc, onSnapshot, writeBatch, Bytes,
 } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
 
+import { SNAPSHOT } from './store.js';
+
 const app = initializeApp({
   apiKey: 'AIzaSyCWY3uviI0oRXKGphVxQ3ek8qu1Uuf4tw8',
   authDomain: 'app-matrimonio-f615f.firebaseapp.com',
@@ -21,7 +23,7 @@ const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabMana
 const WEDDING = doc(db, 'weddings', 'main');
 
 export const currentUser = () => auth.currentUser;
-export const logout = () => signOut(auth).then(() => location.reload());
+export const logout = () => signOut(auth).then(() => { localStorage.removeItem(SNAPSHOT); location.reload(); });
 
 // ---------- Stato: un documento con il JSON dentro ----------
 // ponytail: un solo documento (max 1 MiB, oggi ~100 KB); se due persone salvano nello
@@ -73,6 +75,7 @@ export async function cloudDel(id) {
 const userReady = () => new Promise((ok) => { const off = onAuthStateChanged(auth, (u) => { off(); ok(u); }); });
 
 function loginScreen(msg = '') {
+  localStorage.removeItem(SNAPSHOT); // senza accesso, niente dati sul dispositivo
   return new Promise((ok) => {
     const el = document.createElement('div');
     el.className = 'login';

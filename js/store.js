@@ -1,6 +1,7 @@
 // Stato dell'app: un unico documento JSON, condiviso su Firestore (js/firebase.js).
 // localAdapter resta come fonte per il primo caricamento sul cloud.
-import { cloudAdapter, signInAndLoad } from './firebase.js';
+
+import { toast } from './ui.js';
 
 const KEY = 'wedding-planner-v1';
 
@@ -81,19 +82,66 @@ function migrateV2(s) {
   s.version = 2;
 }
 
-export async function initStore() {
-  adapter = cloudAdapter;
-  let doc = await signInAndLoad();
+// Copia dei dati su questo dispositivo: l'app si disegna subito con questa e intanto
+// si collega a Firebase. Finché non è collegata non si salva nulla: le modifiche aspettano
+// in coda e si applicano ai dati appena letti, così una copia vecchia non sovrascrive il cloud.
+export const SNAPSHOT = 'wedding-snapshot';
+export let cloud = null; // modulo firebase.js, quando è pronto
+let link = 'attesa'; // attesa | ok | errore
+let queue = [];
+
+const keepSnapshot = () => { try { localStorage.setItem(SNAPSHOT, JSON.stringify(state)); } catch { localStorage.removeItem(SNAPSHOT); } };
+
+function receive(doc) {
+  const next = normalize(doc);
+  if (JSON.stringify(next) === JSON.stringify(state)) return; // niente di nuovo: non ridisegnare
+  state = next;
+  keepSnapshot();
+  emit();
+}
+
+async function sync() {
+  cloud = await import('./firebase.js');
+  adapter = cloud.cloudAdapter;
+  let doc = await cloud.signInAndLoad();
   if (!doc) {
     // Primo accesso in assoluto: porta sul cloud i dati di questo dispositivo,
     // altrimenti quelli privati del planner (cartella esclusa da git).
     doc = normalize((await localAdapter.load()) || (await fetchSeed()) || emptyState());
     await adapter.save(doc);
   }
-  state = normalize(doc);
-  if (state.version !== doc.version) await adapter.save(state); // dati aggiornati alla nuova versione
-  adapter.subscribe((remote) => { state = normalize(remote); emit(); });
-  return state;
+  const old = doc.version;
+  receive(doc);
+  keepSnapshot();
+  if (state.version !== old) await adapter.save(state); // dati aggiornati alla nuova versione
+  link = 'ok';
+  const waiting = queue;
+  queue = [];
+  waiting.forEach((fn) => { try { fn(); } catch (e) { console.error(e); alert('Una modifica non è stata salvata: la voce è cambiata su un altro dispositivo.'); } });
+  adapter.subscribe(receive);
+}
+
+export async function initStore(onSynced) {
+  try { state = normalize(JSON.parse(localStorage.getItem(SNAPSHOT))); } catch { state = null; }
+  const done = sync().then(onSynced);
+  if (!state) return done;
+  done.catch((e) => {
+    console.error(e);
+    link = 'errore';
+    if (queue.length) notSaved();
+    queue = [];
+    addEventListener('online', () => location.reload());
+  });
+}
+
+const notSaved = () => alert('Senza connessione: puoi guardare i dati, ma la modifica non è stata salvata. Riprova quando torna internet.');
+
+// true se la modifica deve aspettare il collegamento (o non si può fare).
+function mustWait(fn) {
+  if (link === 'ok') return false;
+  if (link === 'errore') notSaved();
+  else { queue.push(fn); setTimeout(() => toast('Mi sto collegando: salvo tra un attimo')); }
+  return true;
 }
 
 export async function fetchSeed() {
@@ -112,14 +160,18 @@ function emit() { listeners.forEach((fn) => fn(state)); }
 
 // Unico punto di scrittura: modifica lo stato, salva, ridisegna.
 export function update(mutator) {
+  if (mustWait(() => update(mutator))) return;
   mutator(state);
   state.updatedAt = new Date().toISOString();
+  keepSnapshot();
   adapter.save(state).catch(saveFailed);
   emit();
 }
 
 export function replaceState(doc) {
+  if (mustWait(() => replaceState(doc))) return;
   state = normalize(doc);
+  keepSnapshot();
   adapter.save(state).catch(saveFailed);
   emit();
 }
